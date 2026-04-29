@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Update Ground App</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial;
+      background: #0b1d3a;
+      color: white;
+    }
+
+    header {
+      width: 100%;
+      background: #071428;
+      padding: 15px;
+      text-align: center;
+      font-weight: bold;
+      position: fixed;
+      top: 0;
+    }
+
+    /* LOGIN CENTER */
+    #authScreen {
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    /* LOGIN BOX */
+    #authBox {
+      width: 320px;
+      background: #132a4a;
+      padding: 25px;
+      border-radius: 12px;
+      animation: slideUp 0.6s ease-out;
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(40px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    input, textarea {
+      width: 100%;
+      padding: 10px;
+      margin: 8px 0;
+      border: none;
+      border-radius: 5px;
+    }
+
+    button {
+      width: 100%;
+      padding: 10px;
+      margin-top: 8px;
+      border: none;
+      border-radius: 5px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .login-btn { background: #28a745; color: white; }
+    .signup-btn { background: #007bff; color: white; }
+
+    /* DASHBOARD */
+    #appScreen {
+      display: none;
+      max-width: 500px;
+      margin: 80px auto;
+    }
+
+    #adminPanel {
+      background: #132a4a;
+      padding: 15px;
+      border-radius: 10px;
+      margin-bottom: 15px;
+      display: none;
+    }
+
+    .post {
+      background: #132a4a;
+      margin: 10px;
+      padding: 15px;
+      border-radius: 10px;
+    }
+
+    a { color: #4da3ff; }
+  </style>
+</head>
+
+<body>
+
+<!-- 🔐 LOGIN -->
+<div id="authScreen">
+  <div id="authBox">
+
+    <h3 style="text-align:center;">Login / Signup</h3>
+
+    <input id="email" placeholder="Email">
+    <input id="password" type="password" placeholder="Password">
+
+    <button class="login-btn" onclick="login()">Login</button>
+    <button class="signup-btn" onclick="signup()">Create Account</button>
+
+  </div>
+</div>
+
+<!-- 📱 DASHBOARD -->
+<div id="appScreen">
+
+  <!-- 👑 ADMIN PANEL -->
+  <div id="adminPanel">
+    <h3>Admin Panel</h3>
+
+    <input id="title" placeholder="Title">
+    <textarea id="content" placeholder="Content"></textarea>
+    <input id="link" placeholder="Link (optional)">
+    <button style="background:#28a745;color:white;" onclick="post()">Publish</button>
+  </div>
+
+  <!-- POSTS -->
+  <div id="posts"></div>
+
+</div>
+
+<!-- FIREBASE -->
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import {
+  getAuth,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  onAuthStateChanged
+} from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
+
+import {
+  getFirestore,
+  collection,
+  addDoc,
+  onSnapshot,
+  query,
+  orderBy
+} from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+/* 🔥 FIREBASE CONFIG */
+const firebaseConfig = {
+  apiKey: "AIzaSyCvYkCxE2XTTWBff81NLPPzWusSxcX69Og",
+  authDomain: "updateground.firebaseapp.com",
+  projectId: "updateground",
+  storageBucket: "updateground.firebasestorage.app",
+  messagingSenderId: "234787367184",
+  appId: "1:234787367184:web:ec25b0a55b14949ab35d95"
+};
+
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+
+/* 👑 ADMIN EMAIL */
+const adminEmail = "yourrealemail@gmail.com";
+
+/* AUTH */
+window.signup = function(){
+  createUserWithEmailAndPassword(auth, email.value, password.value)
+    .then(()=> alert("Account created!"))
+    .catch(e=> alert(e.message));
+}
+
+window.login = function(){
+  signInWithEmailAndPassword(auth, email.value, password.value)
+    .then(()=> alert("Login successful"))
+    .catch(e=> alert(e.message));
+}
+
+/* SWITCH UI */
+function showApp(){
+  authScreen.style.display = "none";
+  appScreen.style.display = "block";
+}
+
+/* AUTO LOGIN */
+onAuthStateChanged(auth, user=>{
+  if(user){
+    showApp();
+
+    if(user.email === adminEmail){
+      adminPanel.style.display = "block";
+    }
+
+    loadPosts();
+  } else {
+    authScreen.style.display = "flex";
+    appScreen.style.display = "none";
+  }
+});
+
+/* POST */
+window.post = async function(){
+  await addDoc(collection(db,"posts"),{
+    title: title.value,
+    content: content.value,
+    link: link.value,
+    time: Date.now()
+  });
+
+  alert("Posted!");
+}
+
+/* LOAD POSTS */
+function loadPosts(){
+  const q = query(collection(db,"posts"), orderBy("time","desc"));
+
+  onSnapshot(q, snapshot=>{
+    let html = "";
+
+    snapshot.forEach(doc=>{
+      let p = doc.data();
+
+      html += `
+        <div class="post">
+          <h3>${p.title}</h3>
+          <p>${p.content}</p>
+          ${p.link ? `<a href="${p.link}" target="_blank">Open Link</a>` : ""}
+        </div>
+      `;
+    });
+
+    posts.innerHTML = html;
+  });
+}
+
+</script>
+
+</body>
+</html>
